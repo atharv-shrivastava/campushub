@@ -1,0 +1,24 @@
+{
+  "name": "campushub",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CampusHub - A connected ecosystem for campus life",
+  "scripts": {
+    "dev": "concurrently -n API,WEB -c cyan,magenta \"pnpm --filter campushub-server dev\" \"pnpm --filter campushub-client dev\"",
+    "build": "pnpm --filter campushub-server build && pnpm --filter campushub-client build",
+    "db:setup": "pnpm --filter campushub-server db:push && pnpm --filter campushub-server db:seed",
+    "start": "pnpm --filter campushub-server start"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@prisma/client",
+      "@prisma/engines",
+      "prisma",
+      "esbuild",
+      "@tailwindcss/oxide"
+    ]
+  }
+}

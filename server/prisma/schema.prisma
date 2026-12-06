@@ -1,0 +1,541 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model College {
+  id           String   @id @default(cuid())
+  name         String
+  shortName    String   @unique
+  city         String
+  state        String
+  domain       String?
+  accentColor  String   @default("#0E9F87")
+  createdAt    DateTime @default(now())
+
+  departments    AcademicDepartment[]
+  studentProfiles StudentProfile[]
+  clubProfiles   ClubProfile[]
+  resources      AcademicResource[]
+  events         Event[]
+  announcements  Announcement[]
+  lostFoundPosts LostFoundPost[]
+  communityPosts CommunityPost[]
+  polls          Poll[]
+}
+
+model AcademicDepartment {
+  id        String   @id @default(cuid())
+  collegeId String
+  code      String
+  name      String
+  college   College  @relation(fields: [collegeId], references: [id], onDelete: Cascade)
+  subjects  Subject[]
+
+  @@unique([collegeId, code])
+}
+
+model Subject {
+  id           String   @id @default(cuid())
+  departmentId String
+  code         String
+  name         String
+  year         Int
+  semester     Int
+  credits      Int      @default(4)
+  department   AcademicDepartment @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  resources    AcademicResource[]
+
+  @@unique([departmentId, code])
+}
+
+model User {
+  id                   String   @id @default(cuid())
+  email                String   @unique
+  passwordHash         String
+  fullName             String
+  role                 String   // STUDENT | CLUB | BUSINESS | ADMIN
+  avatarUrl            String?
+  verificationStatus   String   @default("VERIFIED") // UNVERIFIED | VERIFIED | PENDING | REJECTED | RESTRICTED | SUSPENDED
+  karmaPoints          Int      @default(0)
+  karmaLevel           String   @default("Newcomer")
+  notificationPrefs    String   @default("{\"announcements\":true,\"events\":true,\"discussions\":true,\"karma\":true,\"moderation\":true,\"clubs\":true,\"promotions\":true}")
+  privacyPrefs         String   @default("{\"showEmail\":false,\"showBranch\":true,\"showKarma\":true,\"showOnLeaderboard\":true}")
+  isDeleted            Boolean  @default(false)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  studentProfile      StudentProfile?
+  ownedClubs          ClubProfile[]         @relation("ClubOwner")
+  clubMemberships     ClubMember[]
+  businessProfile     BusinessProfile?
+  resources           AcademicResource[]
+  resourceFeedback    ResourceFeedback[]
+  bookmarks           Bookmark[]
+  eventRegistrations  EventRegistration[]
+  announcements       Announcement[]
+  lostFoundPosts      LostFoundPost[]
+  lostFoundClaims     LostFoundClaim[]
+  communityPosts      CommunityPost[]
+  postUpvotes         CommunityPostUpvote[]
+  comments            Comment[]
+  polls               Poll[]
+  pollResponses       PollResponse[]
+  karmaTransactions   KarmaTransaction[]
+  userBadges          UserBadge[]
+  reportsSubmitted    Report[]              @relation("Reporter")
+  moderationActions   ModerationAction[]    @relation("Moderator")
+  notifications       Notification[]
+  auditLogs           AuditLog[]
+}
+
+model StudentProfile {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  collegeId   String
+  branchCode  String
+  branchName  String
+  academicYear Int     // 1..4
+  semester    Int      // 1..8
+  bio         String   @default("")
+  rollNumber  String?
+  updatedAt   DateTime @updatedAt
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  college College @relation(fields: [collegeId], references: [id])
+}
+
+model ClubProfile {
+  id                 String   @id @default(cuid())
+  ownerUserId        String
+  collegeId          String
+  name               String
+  slug               String   @unique
+  category           String   // Technical | Cultural | Sports | Entrepreneurship | Social | Literary | Design
+  description        String
+  logoUrl            String?
+  bannerColor        String   @default("#F05D43")
+  officialEmail      String
+  socialLinks        String   @default("{}")
+  representativeInfo String   @default("")
+  verificationStatus String   @default("PENDING") // PENDING | VERIFIED | REJECTED | SUSPENDED
+  allowJoinRequests  Boolean  @default(true)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  owner         User           @relation("ClubOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+  college       College        @relation(fields: [collegeId], references: [id])
+  members       ClubMember[]
+  events        Event[]
+  announcements Announcement[]
+  polls         Poll[]
+}
+
+model ClubMember {
+  id        String   @id @default(cuid())
+  clubId    String
+  userId    String
+  clubRole  String   @default("FOLLOWER") // FOLLOWER | MEMBER | CONTENT_MANAGER | EVENT_MANAGER | ADMINISTRATOR | OWNER
+  status    String   @default("ACTIVE") // ACTIVE | PENDING | REJECTED
+  joinedAt  DateTime @default(now())
+
+  club ClubProfile @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  user User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([clubId, userId])
+}
+
+model AcademicResource {
+  id             String   @id @default(cuid())
+  collegeId      String
+  subjectId      String?
+  uploaderId     String
+  branchCode     String
+  academicYear   Int
+  semester       Int
+  subjectName    String
+  subjectCode    String
+  resourceType   String   // Subject notes | Assignments | Previous-year question papers | Lab manuals and practical files | Study guides and reference material | Other academic documents
+  title          String
+  description    String   @default("")
+  fileName       String
+  fileType       String
+  fileSize       Int
+  storageKey     String
+  previewText    String?
+  previewEnabled Boolean  @default(true)
+  sharingScope   String   @default("COLLEGE") // COLLEGE | PLATFORM
+  downloadsCount Int      @default(0)
+  usefulCount    Int      @default(0)
+  moderationState String  @default("APPROVED") // APPROVED | UNDER_REVIEW | REMOVED
+  fileHash       String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  college  College            @relation(fields: [collegeId], references: [id])
+  subject  Subject?           @relation(fields: [subjectId], references: [id])
+  uploader User               @relation(fields: [uploaderId], references: [id], onDelete: Cascade)
+  feedback ResourceFeedback[]
+}
+
+model ResourceFeedback {
+  id         String   @id @default(cuid())
+  resourceId String
+  userId     String
+  isUseful   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+
+  resource AcademicResource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  user     User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([resourceId, userId])
+}
+
+model Bookmark {
+  id         String   @id @default(cuid())
+  userId     String
+  targetType String   // RESOURCE | EVENT | ANNOUNCEMENT | POST | BUSINESS
+  targetId   String
+  createdAt  DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, targetType, targetId])
+}
+
+model Event {
+  id                   String   @id @default(cuid())
+  collegeId            String
+  clubId               String?
+  organiserName        String
+  organiserContact     String
+  title                String
+  description          String
+  category             String   // Hackathon | Workshop | Cultural | Sports | Seminar | Career | Meetup
+  coverImage           String?
+  bannerColor          String   @default("#F05D43")
+  eventDate            DateTime
+  endTime              String?
+  registrationDeadline DateTime?
+  venue                String
+  directions           String?
+  registrationType     String   @default("INTERNAL") // INTERNAL | EXTERNAL
+  registrationUrl      String?
+  status               String   @default("PUBLISHED") // DRAFT | PUBLISHED | CANCELLED | COMPLETED
+  isSponsored          Boolean  @default(false)
+  sponsorName          String?
+  viewsCount           Int      @default(0)
+  moderationState      String   @default("APPROVED")
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  college       College             @relation(fields: [collegeId], references: [id])
+  club          ClubProfile?        @relation(fields: [clubId], references: [id], onDelete: SetNull)
+  registrations EventRegistration[]
+}
+
+model EventRegistration {
+  id        String   @id @default(cuid())
+  eventId   String
+  userId    String
+  note      String?
+  status    String   @default("REGISTERED")
+  createdAt DateTime @default(now())
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, userId])
+}
+
+model Announcement {
+  id            String    @id @default(cuid())
+  collegeId     String
+  publisherId   String
+  clubId        String?
+  title         String
+  description   String
+  category      String    // Academic notices | Examination updates | Holidays | Administration | Competitions | Placement and internship updates | General campus information
+  priority      String    @default("NORMAL") // URGENT | IMPORTANT | NORMAL
+  isOfficial    Boolean   @default(true)
+  attachmentUrl String?
+  publishedAt   DateTime  @default(now())
+  expiresAt     DateTime?
+  viewsCount    Int       @default(0)
+  moderationState String  @default("APPROVED")
+
+  college   College      @relation(fields: [collegeId], references: [id])
+  publisher User         @relation(fields: [publisherId], references: [id], onDelete: Cascade)
+  club      ClubProfile? @relation(fields: [clubId], references: [id], onDelete: SetNull)
+}
+
+model LostFoundPost {
+  id                 String   @id @default(cuid())
+  collegeId          String
+  posterId           String
+  listingType        String   // LOST | FOUND
+  itemName           String
+  category           String   // Electronics | ID Card & Docs | Keys & Wallet | Books & Stationery | Accessories | Other
+  description        String
+  location           String
+  dateOccurred       DateTime
+  photoUrl           String?
+  contactPreference  String   // IN_APP | CAMPUS_DESK | EMAIL_RELAY
+  verificationPrompt String   @default("Describe a unique mark, sticker, or item inside to confirm ownership.")
+  status             String   @default("OPEN") // OPEN | RECOVERED | RETURNED
+  moderationState    String   @default("APPROVED")
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  college College          @relation(fields: [collegeId], references: [id])
+  poster  User             @relation(fields: [posterId], references: [id], onDelete: Cascade)
+  claims  LostFoundClaim[]
+}
+
+model LostFoundClaim {
+  id                String   @id @default(cuid())
+  postId            String
+  claimantId        String
+  message           String
+  verificationAnswer String
+  status            String   @default("PENDING") // PENDING | VERIFIED | REJECTED
+  createdAt         DateTime @default(now())
+
+  post     LostFoundPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  claimant User          @relation(fields: [claimantId], references: [id], onDelete: Cascade)
+}
+
+model CommunityPost {
+  id              String   @id @default(cuid())
+  collegeId       String
+  authorId        String
+  space           String   // Academics | Programming and Technology | Placements | Internships | College Life | Events | General Discussions | Branch-specific
+  title           String
+  body            String
+  tags            String   @default("[]")
+  upvotesCount    Int      @default(0)
+  isSolved        Boolean  @default(false)
+  moderationState String   @default("APPROVED")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  college College               @relation(fields: [collegeId], references: [id])
+  author  User                  @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  upvotes CommunityPostUpvote[]
+  comments Comment[]
+}
+
+model CommunityPostUpvote {
+  id        String   @id @default(cuid())
+  postId    String
+  userId    String
+  createdAt DateTime @default(now())
+
+  post CommunityPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, userId])
+}
+
+model Comment {
+  id             String   @id @default(cuid())
+  postId         String
+  authorId       String
+  body           String
+  isAccepted     Boolean  @default(false)
+  helpfulCount   Int      @default(0)
+  moderationState String  @default("APPROVED")
+  createdAt      DateTime @default(now())
+
+  post   CommunityPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  author User          @relation(fields: [authorId], references: [id], onDelete: Cascade)
+}
+
+model Poll {
+  id                  String   @id @default(cuid())
+  collegeId           String
+  creatorId           String
+  clubId              String?
+  question            String
+  optionsJson         String   // JSON array of { id, label }
+  closesAt            DateTime
+  visibility          String   @default("COLLEGE") // COLLEGE | CLUB_MEMBERS
+  showResultsBeforeEnd Boolean @default(true)
+  moderationState     String   @default("APPROVED")
+  createdAt           DateTime @default(now())
+
+  college   College        @relation(fields: [collegeId], references: [id])
+  creator   User           @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  club      ClubProfile?   @relation(fields: [clubId], references: [id], onDelete: SetNull)
+  responses PollResponse[]
+}
+
+model PollResponse {
+  id        String   @id @default(cuid())
+  pollId    String
+  userId    String
+  optionId  String
+  createdAt DateTime @default(now())
+
+  poll Poll @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([pollId, userId])
+}
+
+model KarmaTransaction {
+  id        String   @id @default(cuid())
+  userId    String
+  delta     Int
+  reason    String
+  sourceType String  // RESOURCE_UPLOAD | RESOURCE_USEFUL | HELPFUL_ANSWER | LOST_FOUND_RESOLVED | MODERATION_DEDUCTION | ADMIN_ADJUSTMENT
+  sourceId  String?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Badge {
+  id          String @id @default(cuid())
+  slug        String @unique
+  name        String
+  description String
+  icon        String
+  color       String
+  criteria    String
+
+  userBadges UserBadge[]
+}
+
+model UserBadge {
+  id        String   @id @default(cuid())
+  userId    String
+  badgeId   String
+  awardedAt DateTime @default(now())
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  badge Badge @relation(fields: [badgeId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, badgeId])
+}
+
+model Report {
+  id             String   @id @default(cuid())
+  reporterId     String
+  targetType     String   // RESOURCE | EVENT | ANNOUNCEMENT | LOST_FOUND | POST | COMMENT | CLUB | BUSINESS | PROMOTION | REPORT
+  targetId       String
+  reportedUserId String?
+  category       String   // Spam | Fake or misleading information | Inappropriate content | Harassment | Copyright infringement | Fraud or scam | Duplicate content | Wrong college or academic category | Other
+  explanation    String   @default("")
+  status         String   @default("SUBMITTED") // SUBMITTED | UNDER_REVIEW | ACTION_TAKEN | DISMISSED | CLOSED
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  reporter User               @relation("Reporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  actions  ModerationAction[]
+}
+
+model ModerationAction {
+  id          String   @id @default(cuid())
+  reportId    String
+  moderatorId String
+  actionType  String   // NO_ACTION | REMOVE_CONTENT | REQUEST_CORRECTION | ISSUE_WARNING | RESTRICT_ACCOUNT | SUSPEND_ACCOUNT | DEDUCT_KARMA
+  notes       String   @default("")
+  karmaDelta  Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  report    Report @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  moderator User   @relation("Moderator", fields: [moderatorId], references: [id])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  category  String   // announcements | events | discussions | karma | moderation | clubs | promotions
+  title     String
+  body      String
+  link      String?
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model BusinessProfile {
+  id                 String   @id @default(cuid())
+  ownerUserId        String   @unique
+  businessName       String
+  category           String   // Cafes & Restaurants | Stationery & Printing | Bookstores | Electronics & Accessories | Clothing & Retail | Coaching & Education | Gyms & Fitness | Hostels & Accommodation | Other Local Services
+  description        String
+  address            String
+  city               String
+  locality           String
+  contactPhone       String
+  contactEmail       String
+  operatingHours     String   @default("9:00 AM - 9:00 PM")
+  logoUrl            String?
+  coverUrl           String?
+  bannerColor        String   @default("#4F46E5")
+  websiteUrl         String?
+  socialLinks        String   @default("{}")
+  representativeInfo String   @default("")
+  verificationStatus String   @default("VERIFIED") // UNVERIFIED | VERIFIED | RESTRICTED
+  isVisible          Boolean  @default(true)
+  isSponsored        Boolean  @default(false)
+  viewsCount         Int      @default(0)
+  profileVisitsCount Int      @default(0)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  owner        User               @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
+  promotions   Promotion[]
+  subscription BusinessSubscription?
+}
+
+model Promotion {
+  id            String   @id @default(cuid())
+  businessId    String
+  title         String
+  description   String
+  promoType     String   // Student Offer | Discount | Limited-Time Deal | Seasonal Promotion | New Product
+  couponCode    String?
+  terms         String   @default("Valid with student ID at checkout.")
+  startsAt      DateTime @default(now())
+  expiresAt     DateTime
+  isFeatured    Boolean  @default(false)
+  isSponsored   Boolean  @default(false)
+  isActive      Boolean  @default(true)
+  clicksCount   Int      @default(0)
+  createdAt     DateTime @default(now())
+
+  business BusinessProfile @relation(fields: [businessId], references: [id], onDelete: Cascade)
+}
+
+model BusinessSubscription {
+  id           String   @id @default(cuid())
+  businessId   String   @unique
+  planTier     String   @default("FREE") // FREE | PLUS | PREMIUM
+  status       String   @default("ACTIVE")
+  maxOffers    Int      @default(1)
+  startedAt    DateTime @default(now())
+  renewsAt     DateTime
+
+  business BusinessProfile @relation(fields: [businessId], references: [id], onDelete: Cascade)
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String
+  actorRole  String
+  action     String
+  targetType String
+  targetId   String
+  metadata   String   @default("{}")
+  createdAt  DateTime @default(now())
+
+  actor User @relation(fields: [actorId], references: [id])
+}
