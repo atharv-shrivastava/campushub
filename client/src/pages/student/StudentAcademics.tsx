@@ -17,7 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { apiRequest } from '../../lib/api';
+import { apiRequest, resolveApiUrl } from '../../lib/api';
 import { EmptyStateArt } from '../../components/CampusIllustrations';
 import { ReportModal } from '../../components/ReportModal';
 
@@ -146,7 +146,7 @@ export function StudentAcademics() {
         prev.map((item) => (item.id === r.id ? { ...item, downloadsCount: res.downloadsCount } : item))
       );
       if (r.storageKey) {
-        window.open(r.storageKey, '_blank');
+        window.open(resolveApiUrl(r.storageKey), '_blank');
       } else {
         const blob = new Blob([r.previewText || `${r.title}\n\n${r.description}`], {
           type: 'text/markdown',
@@ -489,7 +489,7 @@ export function StudentAcademics() {
             <div className="flex-1 overflow-y-auto p-6">
               {previewItem.storageKey && /\.(png|jpg|jpeg|webp)$/i.test(previewItem.storageKey) ? (
                 <img
-                  src={previewItem.storageKey}
+                  src={resolveApiUrl(previewItem.storageKey)}
                   alt={previewItem.title}
                   className="mx-auto max-h-96 rounded-xl border border-[#E6DEC9]"
                 />
