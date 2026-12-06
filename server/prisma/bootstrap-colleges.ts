@@ -162,11 +162,12 @@ async function main() {
     where: { shortName: 'LNCT' },
   });
 
-  const demoPasswordHash = await bcrypt.hash('CampusHubDemo#2026', 10);
+  const demoPasswordHash = await bcrypt.hash('Campus@2026', 10);
   const demoUser = await prisma.user.upsert({
     where: { email: demoEmail },
     update: {
       fullName: demoName,
+      passwordHash: demoPasswordHash,
       verificationStatus: 'UNVERIFIED',
     },
     create: {
