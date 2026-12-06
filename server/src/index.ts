@@ -29,7 +29,7 @@ const allowedClientOrigins = new Set(
     'https://campushub-ou5bcbz0g-shashishrivastava0290-2666.vercel.app',
     ...(process.env.CLIENT_URL || '')
       .split(',')
-      .map((origin) => origin.trim().replace(/\\/$/, ''))
+      .map((origin) => origin.trim())
       .filter(Boolean),
   ]
 );
