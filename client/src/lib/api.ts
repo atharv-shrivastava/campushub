@@ -1,5 +1,6 @@
 const TOKEN_KEY = 'campushub_token';
-const API_BASE_URL = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
+// Keep API calls same-origin. Vercel proxies /api/* to the Render API, avoiding browser CORS preflights.
+const API_BASE_URL = '';
 
 export function resolveApiUrl(path: string): string {
   if (/^https?:\/\//i.test(path)) return path;
