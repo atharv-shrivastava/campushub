@@ -426,6 +426,7 @@ export function WelcomePage() {
                   <label className="mb-1 block text-xs font-bold text-[#51607A]">Password (min 6 chars)</label>
                   <input
                     type="password"
+                    autoComplete="new-password"
                     minLength={6}
                     required
                     value={regPassword}
