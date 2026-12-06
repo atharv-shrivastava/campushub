@@ -11,6 +11,9 @@ interface ToastMessage {
 interface AuthContextValue {
   user: AuthUser | null;
   colleges: CollegeItem[];
+  collegesLoading: boolean;
+  collegesError: string | null;
+  refreshColleges: () => Promise<void>;
   notifications: NotificationItem[];
   unreadCount: number;
   loading: boolean;
@@ -29,6 +32,8 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [colleges, setColleges] = useState<CollegeItem[]>([]);
+  const [collegesLoading, setCollegesLoading] = useState(true);
+  const [collegesError, setCollegesError] = useState<string | null>(null);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -40,6 +45,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
     }, 4200);
+  }, []);
+
+  const refreshColleges = useCallback(async () => {
+    setCollegesLoading(true);
+    setCollegesError(null);
+    try {
+      const data = await apiRequest<{ colleges: CollegeItem[] }>('/auth/colleges');
+      setColleges(data.colleges);
+    } catch (error) {
+      setCollegesError(error instanceof Error ? error.message : 'Could not load colleges.');
+    } finally {
+      setCollegesLoading(false);
+    }
   }, []);
 
   const refreshNotifications = useCallback(async () => {
@@ -73,11 +91,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [refreshNotifications]);
 
   useEffect(() => {
-    apiRequest<{ colleges: CollegeItem[] }>('/auth/colleges')
-      .then((d) => setColleges(d.colleges))
-      .catch(() => {});
+    void refreshColleges();
     refreshUser();
-  }, [refreshUser]);
+  }, [refreshColleges, refreshUser]);
 
   const login = async (email: string, password: string) => {
     const data = await apiRequest<{ token: string; user: AuthUser }>('/auth/login', {
@@ -120,6 +136,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       value={{
         user,
         colleges,
+        collegesLoading,
+        collegesError,
+        refreshColleges,
         notifications,
         unreadCount,
         loading,
