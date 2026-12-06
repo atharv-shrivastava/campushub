@@ -19,6 +19,9 @@
       "prisma",
       "esbuild",
       "@tailwindcss/oxide"
-    ]
+    ],
+    "overrides": {
+      "pkg-types": "2.3.0"
+    }
   }
 }
