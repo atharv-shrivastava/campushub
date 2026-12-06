@@ -86,6 +86,7 @@ authRouter.get('/demo-accounts', async (_req, res) => {
           'acm@lnct.ac.in',
           'brewandbyte@local.biz',
           'admin@campushub.app',
+          'atharv.demo@campushub.test',
         ],
       },
       isDeleted: false,
