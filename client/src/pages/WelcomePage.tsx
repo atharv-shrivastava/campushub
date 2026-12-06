@@ -25,7 +25,7 @@ interface DemoAccount {
 }
 
 export function WelcomePage() {
-  const { user, colleges, login, register, pushToast } = useAuth();
+  const { user, colleges, collegesLoading, collegesError, refreshColleges, login, register, pushToast } = useAuth();
   const navigate = useNavigate();
 
   const [mode, setMode] = useState<'login' | 'register'>('login');
@@ -444,15 +444,28 @@ export function WelcomePage() {
                       <label className="mb-1 block text-xs font-bold text-[#51607A]">College</label>
                       <select
                         value={collegeId}
+                        required
+                        disabled={collegesLoading || colleges.length === 0}
                         onChange={(e) => setCollegeId(e.target.value)}
-                        className="w-full rounded-xl border border-[#DFD5C3] bg-white px-3 py-2 text-sm"
+                        className="w-full rounded-xl border border-[#DFD5C3] bg-white px-3 py-2 text-sm disabled:cursor-not-allowed disabled:bg-[#F4EDE2] disabled:text-[#8A8A8A]"
                       >
+                        <option value="" disabled>
+                          {collegesLoading ? 'Loading colleges…' : colleges.length ? 'Select your college' : 'No colleges available'}
+                        </option>
                         {colleges.map((c) => (
                           <option key={c.id} value={c.id}>
                             {c.shortName} — {c.name}
                           </option>
                         ))}
                       </select>
+                      {collegesError && (
+                        <div className="mt-2 flex items-center justify-between gap-3 rounded-lg bg-[#FFF1EE] px-3 py-2 text-xs text-[#9A2B17]">
+                          <span>{collegesError}</span>
+                          <button type="button" onClick={() => void refreshColleges()} className="shrink-0 font-bold underline">
+                            Retry
+                          </button>
+                        </div>
+                      )}
                     </div>
                     <div className="grid grid-cols-3 gap-2">
                       <div>
