@@ -1,5 +1,4 @@
 import express from 'express';
-import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import dotenv from 'dotenv';
@@ -24,25 +23,44 @@ app.use(
 const allowedClientOrigins = new Set(
   [
     'http://localhost:5173',
+    'https://campushub-web-two.vercel.app',
+    'https://campushub-web-shashishrivastava0290-2666.vercel.app',
+    'https://campushub-web-git-main-shashishrivastava0290-2666.vercel.app',
+    'https://campushub-ou5bcbz0g-shashishrivastava0290-2666.vercel.app',
     ...(process.env.CLIENT_URL || '')
       .split(',')
-      .map((origin) => origin.trim())
+      .map((origin) => origin.trim().replace(/\\/$/, ''))
       .filter(Boolean),
   ]
 );
 
-app.use(
-  cors({
-    origin: (origin, callback) => {
-      if (!origin || allowedClientOrigins.has(origin)) {
-        callback(null, true);
-        return;
-      }
-      callback(new Error('Origin is not allowed by CampusHub CORS policy'));
-    },
-    credentials: true,
-  })
-);
+app.use((req, res, next) => {
+  const origin = req.header('Origin');
+
+  if (origin && allowedClientOrigins.has(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Access-Control-Allow-Credentials', 'true');
+    res.setHeader('Vary', 'Origin');
+  }
+
+  if (req.method === 'OPTIONS') {
+    if (origin && !allowedClientOrigins.has(origin)) {
+      res.status(403).json({ error: 'Origin is not allowed by CampusHub CORS policy' });
+      return;
+    }
+
+    res.setHeader('Access-Control-Allow-Methods', 'GET,HEAD,POST,PUT,PATCH,DELETE,OPTIONS');
+    res.setHeader(
+      'Access-Control-Allow-Headers',
+      req.header('Access-Control-Request-Headers') || 'Content-Type, Authorization'
+    );
+    res.setHeader('Access-Control-Max-Age', '86400');
+    res.sendStatus(204);
+    return;
+  }
+
+  next();
+});
 app.use(express.json({ limit: '2mb' }));
 
 // Rate limiting for API safety (Section 10.5)
