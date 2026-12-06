@@ -328,6 +328,7 @@ export function WelcomePage() {
                   </label>
                   <input
                     type="email"
+                    autoComplete="username"
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
