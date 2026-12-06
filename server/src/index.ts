@@ -14,6 +14,8 @@ import { moderationRouter } from './routes/moderation.js';
 dotenv.config();
 
 const app = express();
+// Render terminates TLS and forwards requests through one trusted proxy.
+app.set('trust proxy', 1);
 const PORT = Number(process.env.PORT || 4000);
 
 app.use(
